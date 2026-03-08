@@ -1,7 +1,7 @@
 // MV is a global namespace populated by side-effect imports in LnG.ts.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 declare const MV: any;
-import { createLnGClient, ILnGClient, LnGUser, LnGPersona, GUEST_EMAIL } from "../mv/LnG.js";
+import { createLnGClient, ILnGClient, LnGUser, LnGPersona, GUEST_EMAIL, getPFabric } from "../mv/LnG.js";
 import { UserSession } from "./UserSession.js";
 import { ConnectionState } from "../types/index.js";
 
@@ -281,6 +281,29 @@ export class LoginClient {
         const radius = btn.dataset["radius"] ?? "6371000";
         this.setTeleportInputs(celestial, lat, lon, radius);
         this.handleTeleport();
+      });
+    });
+
+    // Location presets
+    document.querySelectorAll<HTMLElement>(".test-hiro").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        var Response = function (pIAction, Param)
+        {
+          let pResponse = pIAction.pResponse;
+          if (pResponse.result)
+          {
+            alert('SUCCESS\n\n' + JSON.stringify(pResponse.result, null, 2));
+          }
+          else
+          {
+            alert('ERROR: ' + JSON.stringify(pResponse.error || pResponse, null, 2));
+          }
+        }
+        let pModel = getPFabric().GetLnG ('drhiro').Model_Open ('TLBalance', 1);
+        let pIAction = pModel.Request ('A2A');
+        let Payload = pIAction.pRequest;
+        //Payload.twRDEnvironmentIx = 0;
+        pIAction.Send(this, Response);
       });
     });
 

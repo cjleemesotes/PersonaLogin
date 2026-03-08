@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import * as esbuild from "esbuild";
 import { copyFileSync, mkdirSync, watch } from "fs";
-import { createServer } from "http";
+import { createServer, request as httpRequest } from "http";
+import { request as httpsRequest } from "https";
 import { readFileSync } from "fs";
 import { resolve, dirname, extname } from "path";
 import { fileURLToPath } from "url";
@@ -62,8 +63,60 @@ watch(srcDir, { recursive: true }, (event, filename) => {
   }
 });
 
+// Proxy targets: path prefix -> { host, port, secure }
+const PROXY_ROUTES = {
+  "/api/": { host: "hiro.temporalabs.com", port: 443, secure: true },
+};
+
+function tryProxy(req, res) {
+  const urlPath = req.url ?? "/";
+  for (const [prefix, target] of Object.entries(PROXY_ROUTES)) {
+    if (urlPath.startsWith(prefix)) {
+      // Handle CORS preflight
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Max-Age": "86400",
+        });
+        res.end();
+        return true;
+      }
+
+      const doRequest = target.secure ? httpsRequest : httpRequest;
+      const proxyReq = doRequest(
+        {
+          hostname: target.host,
+          port: target.port,
+          path: urlPath,
+          method: req.method,
+          headers: { ...req.headers, host: target.host },
+        },
+        (proxyRes) => {
+          res.writeHead(proxyRes.statusCode, {
+            ...proxyRes.headers,
+            "Access-Control-Allow-Origin": "*",
+          });
+          proxyRes.pipe(res);
+        }
+      );
+      proxyReq.on("error", (err) => {
+        console.error(`[proxy] ${err.message}`);
+        res.writeHead(502, { "Content-Type": "text/plain" });
+        res.end("Bad Gateway");
+      });
+      req.pipe(proxyReq);
+      return true;
+    }
+  }
+  return false;
+}
+
 // HTTP server
 const server = createServer((req, res) => {
+  if (tryProxy(req, res)) return;
+
   let urlPath = req.url ?? "/";
   if (urlPath === "/") urlPath = "/index.html";
 

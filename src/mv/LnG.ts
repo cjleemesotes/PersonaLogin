@@ -42,7 +42,7 @@ export interface ILnGClient {
  * Always uses the production CDN which has CORS headers enabled.
  */
 function getMsfConfigUrl(): string {
-  return "https://cdn.rp1.com/res/apps/persona.msf.json";
+  return "http://localhost:8090/vendor/mv/ENTER.msf";
   //  return "https://cdn2.rp1.com/config/enter.msf";
 }
 

@@ -1,0 +1,26 @@
+{
+   "primary": {
+      "namespace": "metaversal/rp1",
+      "service": "MVSB",
+      "require": "MVRP,MVRP_Dev,MVRP_Map,DRHIRO",
+      "connect": "secure=true;server=prod.rp1.com:443;session=C2a",
+      "services": {
+         "persona_cache": {
+            "namespace": "metaversal/rp1_persona_cache",
+            "service": "MVRest",
+            "require": "MVRP_Fabric/Persona_Cache",
+            "connect": "secure=true;server=prod-persona.rp1.com:443;session=RP1",
+            "bRequired": true,
+            "bAuth": true
+         },
+         "drhiro": {
+            "namespace": "metaversal/drhiro",
+            "service": "MVRest",
+            "require": "DRHIRO",
+            "connect": "secure=false;server=localhost:8090;session=Null",
+            "bRequired": true,
+            "bAuth": false
+         }
+      }
+   }
+}
